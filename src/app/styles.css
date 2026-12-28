@@ -1,0 +1,52 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'IBM Plex Sans Arabic', Tahoma, sans-serif;
+  --color-ground: #e2eceb;
+  --color-ink: #1f2d2b;
+  --color-slate: #405855;
+  --color-slate-line: #6a807f;
+  --color-gold: #ca9c33;
+  --color-gold-soft: #f6e7be;
+  --color-muted: #4f6261;
+  --color-danger: #b42318;
+  --color-ok: #d6ebdd;
+}
+
+body { @apply bg-ground text-ink; }
+:focus-visible { outline: 3px solid var(--color-slate); outline-offset: 2px; }
+.on-slate :focus-visible { outline-color: var(--color-gold); }
+
+/* Selected nav tab: flows into the page, with concave corners above and below. */
+.nav-tab {
+  position: absolute;
+  top: 0;
+  inset-inline: 0.75rem 0;
+  height: 3rem;
+  border-start-start-radius: 1.5rem;
+  border-end-start-radius: 1.5rem;
+  background: var(--color-ground);
+  transition: transform 0.35s ease;
+}
+@media (min-width: 48rem) {
+  .nav-tab::before, .nav-tab::after {
+    content: '';
+    position: absolute;
+    inset-inline-end: 0;
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+  .nav-tab::before { bottom: 100%; background: radial-gradient(circle at 0 0, transparent 1.5rem, var(--color-ground) 1.53rem); }
+  .nav-tab::after { top: 100%; background: radial-gradient(circle at 0 100%, transparent 1.5rem, var(--color-ground) 1.53rem); }
+  [dir='rtl'] .nav-tab::before { background: radial-gradient(circle at 100% 0, transparent 1.5rem, var(--color-ground) 1.53rem); }
+  [dir='rtl'] .nav-tab::after { background: radial-gradient(circle at 100% 100%, transparent 1.5rem, var(--color-ground) 1.53rem); }
+}
+@media (prefers-reduced-motion: reduce) { .nav-tab { transition: none; } }
+
+.print-sheet { display: none; }
+@media print {
+  @page { margin: 14mm; }
+  body:has(.print-sheet) { background: white; }
+  body:has(.print-sheet) #root { display: none; }
+  .print-sheet { display: block; color: black; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

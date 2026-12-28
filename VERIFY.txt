@@ -1,0 +1,100 @@
+node v22.24.0 / npm 10.9.9, clean extract of the delivered source, 2026-12-28
+
+################ npm ci --no-fund --no-audit
+npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
+
+added 255 packages in 8s
+exit code: 0
+
+################ npm run typecheck
+
+> daly-track-clinic@0.1.0 typecheck
+> tsc -p tsconfig.json --noEmit && tsc -p tsconfig.worker.json --noEmit
+
+exit code: 0
+
+################ npm run lint
+
+> daly-track-clinic@0.1.0 lint
+> eslint .
+
+exit code: 0
+
+################ npm test
+
+> daly-track-clinic@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.2 /tmp/v
+
+stdout | test/booking.test.ts > seed and reset > stays within D1 Free limits and keeps live rate limit rows
+RESET {"statements":44,"rowsWritten":4709} patients [33m41[39m appointments [33m148[39m slots [33m198[39m events [33m268[39m
+
+ ✓ test/booking.test.ts (26 tests) 829ms
+stdout | test/clinic.test.ts > seeded history > is consistent and fits one Reset
+RESET {"statements":44,"rowsWritten":4711} visits [33m68[39m invoices [33m56[39m
+
+ ✓ test/clinic.test.ts (19 tests) 824ms
+ ✓ test/api.test.ts (18 tests) 111ms
+ ✓ test/stage4.test.ts (7 tests) 303ms
+ ✓ test/i18n.test.ts (1 test) 38ms
+
+ Test Files  5 passed (5)
+      Tests  71 passed (71)
+   Start at  00:27:56
+   Duration  8.74s (transform 49%, tests 36%, setup 13%, worker 2%)
+
+    Isolate  5 workers spawned · ~562ms startup each (spawn + environment, per file)
+             at least ~2.25s faster with isolate: false — reuses workers across files instead of one per file
+
+exit code: 0
+
+################ npm run build
+
+> daly-track-clinic@0.1.0 build
+> vite build
+
+vite v8.4.2 building daly_track_clinic environment for production...
+transforming...
+✓ 150 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/daly_track_clinic/wrangler.json    1.50 kB │ gzip:  0.78 kB
+dist/daly_track_clinic/index.js       309.16 kB │ gzip: 74.00 kB
+
+✓ built in 115ms
+vite v8.4.2 building client environment for production...
+transforming...
+✓ 2487 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/client/.assetsignore                                                      0.02 kB
+dist/client/index.html                                                         0.65 kB │ gzip:   0.36 kB
+dist/client/assets/ibm-plex-sans-arabic-latin-ext-700-normal-C7GcWn11.woff     5.08 kB
+dist/client/assets/ibm-plex-sans-arabic-latin-ext-400-normal-BeVLg08x.woff     5.10 kB
+dist/client/assets/ibm-plex-sans-arabic-latin-ext-700-normal-BSbyEp0V.woff2    6.56 kB
+dist/client/assets/ibm-plex-sans-arabic-latin-ext-400-normal-BpLfq-63.woff2    6.65 kB
+dist/client/assets/ibm-plex-sans-arabic-latin-400-normal-CFZh1unN.woff        17.51 kB
+dist/client/assets/ibm-plex-sans-arabic-latin-700-normal-Cl4F7CZR.woff        17.78 kB
+dist/client/assets/ibm-plex-sans-arabic-latin-400-normal-Bo5KPYvw.woff2       19.16 kB
+dist/client/assets/ibm-plex-sans-arabic-latin-700-normal-BzSf6GNr.woff2       19.50 kB
+dist/client/assets/ibm-plex-sans-arabic-arabic-400-normal-CyU-ddYS.woff2      42.84 kB
+dist/client/assets/ibm-plex-sans-arabic-arabic-400-normal-EA1o-u_Q.woff       44.13 kB
+dist/client/assets/ibm-plex-sans-arabic-arabic-700-normal-DrtBj6UE.woff2      44.28 kB
+dist/client/assets/ibm-plex-sans-arabic-arabic-700-normal-9rXc6cUL.woff       44.36 kB
+dist/client/assets/index-TqSaP9rH.css                                         31.52 kB │ gzip:  10.91 kB
+dist/client/assets/index-0_a-NTlR.js                                         586.34 kB │ gzip: 179.38 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 794ms
+exit code: 0
+
+################ node scripts/check-upgrade.mjs
+upgrade check: OK
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit code: 0

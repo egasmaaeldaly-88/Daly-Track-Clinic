@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "daly-track-clinic",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "not_found_handling": "single-page-application",
+    // /api never falls back to index.html
+    "run_worker_first": ["/api", "/api/*"]
+  },
+  "vars": { "CENTER_SLUG": "demo-center" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "daly-clinic-demo",
+      // Placeholder for local use; the owner sets the real id at first deploy.
+      "database_id": "98db64c7-be65-4433-ada4-5c90e8f993e0",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

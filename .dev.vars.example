@@ -1,0 +1,4 @@
+# Local development only. Copy to .dev.vars and set your own values.
+# ACCESS_CODE: 12+ random characters. SESSION_SECRET: 32+ random characters.
+ACCESS_CODE=
+SESSION_SECRET=

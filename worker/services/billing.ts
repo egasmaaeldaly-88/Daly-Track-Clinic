@@ -11,7 +11,7 @@ const mismatch = () => new ApiError(409, 'IDEMPOTENCY_MISMATCH', 'Key already us
 const invoiced = () => new ApiError(409, 'ALREADY_INVOICED', 'This appointment already has an invoice');
 
 const HEAD = `SELECT i.id, i.number, i.clinic_id AS clinicId, c.name_ar AS clinicNameAr, c.name_en AS clinicNameEn,
-    i.patient_id AS patientId, p.full_name AS patientName, p.file_no AS fileNo, i.appointment_id AS appointmentId,
+    i.patient_id AS patientId, p.full_name AS patientName, p.phone_e164 AS phone, p.is_generated AS isGenerated, i.notes, p.file_no AS fileNo, i.appointment_id AS appointmentId,
     i.created_on AS createdOn, i.currency, i.subtotal_minor AS subtotalMinor, i.tax_rate AS taxRate,
     i.tax_minor AS taxMinor, i.total_minor AS totalMinor,
     (SELECT COALESCE(SUM(y.amount_minor), 0) FROM payments y
@@ -20,9 +20,10 @@ const HEAD = `SELECT i.id, i.number, i.clinic_id AS clinicId, c.name_ar AS clini
   JOIN clinics c ON c.center_id = i.center_id AND c.id = i.clinic_id
   JOIN patients p ON p.center_id = i.center_id AND p.id = i.patient_id`;
 
-interface Head { totalMinor: number; paidMinor: number; [k: string]: unknown }
-const withBalance = (h: Head) => ({
+interface Head { isGenerated: number; totalMinor: number; paidMinor: number; [k: string]: unknown }
+const withBalance = ({ isGenerated, ...h }: Head) => ({
   ...h,
+  whatsappAllowed: !isGenerated,
   balanceMinor: h.totalMinor - h.paidMinor,
   status: h.paidMinor >= h.totalMinor ? 'paid' : h.paidMinor > 0 ? 'partial' : 'unpaid',
 });
@@ -67,7 +68,8 @@ interface Line {
 
 /** Prices always come from the database; the client sends only ids and quantities. */
 export async function createInvoice(db: D1Database, centerId: string, input: InvoiceInput, key: string) {
-  const hash = await sha256(JSON.stringify(input));
+  // An empty note is left out, so a request first sent to the previous version still matches.
+  const hash = await sha256(JSON.stringify({ ...input, notes: input.notes || undefined }));
   const replay = async () => {
     const saved = await db.prepare(
       `SELECT id, request_hash AS hash FROM invoices WHERE center_id = ?1 AND clinic_id = ?2 AND idempotency_key = ?3`,
@@ -122,12 +124,12 @@ export async function createInvoice(db: D1Database, centerId: string, input: Inv
     await db.batch([
       db.prepare(
         `INSERT INTO invoices (id, center_id, clinic_id, patient_id, appointment_id, visit_id, number, currency,
-           subtotal_minor, tax_rate, tax_minor, total_minor, idempotency_key, request_hash, created_on)
+           subtotal_minor, tax_rate, tax_minor, total_minor, idempotency_key, request_hash, created_on, notes)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6,
            (SELECT COALESCE(MAX(number), 0) + 1 FROM invoices WHERE center_id = ?2 AND clinic_id = ?3),
-           ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)`,
+           ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)`,
       ).bind(id, centerId, input.clinicId, patientId, input.appointmentId ?? null, visitId, clinic.currency,
-        subtotal, clinic.taxRate, tax, subtotal + tax, key, hash, localNow(clinic.timezone).date),
+        subtotal, clinic.taxRate, tax, subtotal + tax, key, hash, localNow(clinic.timezone).date, input.notes ?? ''),
       db.prepare(
         `INSERT INTO invoice_lines (center_id, invoice_id, line_no, service_id, kind, name_ar, name_en, qty,
            unit_minor, total_minor)

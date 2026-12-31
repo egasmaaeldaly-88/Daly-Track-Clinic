@@ -1,34 +1,34 @@
-# HANDOFF — CLINIC-STAGE-04 (demo version)
+# HANDOFF — CLINIC-STAGE-05 Phase B: المعاينة وPDF وواتساب — الفحوصات الآلية ناجحة، وتجربة المالكة على الكمبيوتر ناجحة
 
-**Developer:** Claude · **Baseline:** daly-clinic-v0.9-approved · **Delivery:** daly-clinic-v1.0-stage4
-**Status:** ready for PM review. Not deployed.
+## حالة الفحص (على Windows، 31-12، بعد إصلاح الاستيراد)
+`typecheck` و`lint` و`build` نجحت، و`test` 75/75. `npm ci` و`check-upgrade` نجحا في التشغيل السابق. المطور لم يشغّل هذه الأوامر. الفحص اليدوي: أفادت المالكة أنها جربت Phase B محليًا على الكمبيوتر وأن «كله شغال»، دون نتائج لكل بند. **تخطيط PDF الجديد لم يُفحص على موبايل**، وiPhone وar-SA: Not run. لا رفع ولا نشر.
 
-## Done
-- Owner dashboard: today's appointments, attendance (arrived + completed), online bookings (made today from /book in Cairo time, not cancelled, any appointment date; up to 60 listed), collected today, 7-day chart. Totals in SQL.
-- "All clinics" filter for owner and reception (their default): home, appointments, billing.
-- Settings (owner): center, clinic and doctor names (ar/en), one phone, address (ar/en). Phone and address print on prescription and invoice.
-- Reset with the word `RESET` shown on screen; keeps Settings; 5 per UTC day for the whole center.
-- Static FAQ on /book, "coming soon" text, web manifest and icons. No service worker, so no API response is cached.
-- docs/DEMO.md, docs/DEPLOY.md (upgrade without seed, then GitHub).
+**npm audit: 6 (1 متوسطة، 5 عالية)** في `ws` و`minimatch` وما يعتمد على `ws` (`wrangler`، `miniflare`، إضافتا Cloudflare). المتأثرة التي فُحصت مصنفة dev في `package-lock.json`، وليست من `jspdf` أو `html-to-image`. لم يُغيَّر شيء. لا تشغّلوا `npm audit fix --force` (يثبت `@cloudflare/vite-plugin@0.1.1`، تغيير كاسر). **مقترح للـ PM:** تحديث الأدوات في مهمة منفصلة بعد STAGE-05.
 
-## Database
-`migrations/0004_settings.sql` (additive): `center_settings` table and two indexes. `seed.sql` re-applies saved names at its end (41 → 44 statements, about 4,710 rows written per Reset). `wrangler.jsonc` unchanged.
+## ما شُغِّل فعلًا
+- `node scripts/check-upgrade.mjs`: نجح (0003 إلى 0005، وإدراج فاتورة بصيغة v1.0 بعد 0005).
+- استعلام الروشتة على SQLite ببيانات seed: يرجع للاستقبال وللطبيب صاحب الحق، ولا يرجع لغيره.
+- فحص صياغة فقط (لا أنواع) لملفات TSX والاختبار.
 
-## Behaviour changes to review
-- `POST /api/admin/reset` now requires `{"confirm":"RESET"}` and moved to `worker/routes/admin.ts`.
-- Owner's home shows the dashboard instead of the old three counters; clinic country/currency card moved to Settings.
-- Reception's counter "online bookings" is renamed "booked online" (it counts today's appointments, a different rule from the dashboard).
-- Public center endpoint also returns phone and address.
-- Two existing tests send the confirmation word. New: `test/stage4.test.ts` (7 tests).
-- `scripts/check-upgrade.mjs` now applies 0004 before seeding.
+## ما تم
+- صلاحية `prescriptions:read` و`GET /api/appointments/:id/prescription`، و`hasPrescription` لغير المالك.
+- معاينة A4 واحدة للروشتة والفاتورة: طباعة، تجهيز PDF ثم مشاركة، تنزيل، واتساب (تحية واسم العيادة فقط).
+- `migration 0005` وملاحظات الفاتورة بميكروفون، والملاحظة الفارغة خارج `request_hash`.
+- زر «إنهاء الكشف واعتماد الروشتة». أيقونة ميكروفون بجوار العنوان، وتنبيه بجوار «لغة الصوت» وسطر لكل صف دواء.
+- رسالة واضحة عند فشل تحميل أداة PDF، دون إعادة تحميل تلقائية.
+- `DEPLOY.md`: الترقية عبر GitHub والرجوع.
+- ملفات: `Documents.tsx` (جديد)، `0005_invoice_notes.sql`، وحُذف `PrintSheet.tsx`.
 
-## Verification
-Command output is in `VERIFY.txt`. Also run in local Chromium: public booking → check-in → visit → invoice → payment (through the API from the page), Reset through the UI, screenshots at 375/768/1440 in ar and en for home, appointments, billing, settings, coming soon and /book with no horizontal overflow.
+## للمراجعة
+- ردود الفواتير (القائمة والتفاصيل) تضم الآن `notes` و`phone` و`whatsappAllowed` للمالك والاستقبال.
+- الملاحظة نص حر؛ لا يمكن ضمان خلوها من معلومات طبية.
+- تخطيط المستند **جديد** (ومنه الشعار)، فموافقة PDF السابقة على صفحة الاختبار لا تكفي له. يلزم فحصه على Android.
+- اختبار توافق الرجوع لم يُشغَّل: انسخ `0005` إلى `migrations/` في نسخة v1.0 وشغّل `npm test`.
 
-## Not tested
-Cloudflare and remote D1, Safari/Firefox, a real phone, "Add to Home Screen" on a device, the GitHub connection steps.
+## بنود الفحص اليدوي (لم تُسجَّل نتيجة كل بند)
+محليًا: `npm run db:setup` (يطبق 0005 ويعيد بيانات الديمو المحلية) ثم `npm run dev`.
+البنود: عربي/إنجليزي، RTL/LTR، 375 و768 و1440، روشتة 20 دواء (أكثر من صفحة)، طباعة دون صفحة فارغة، مريض برقم وبدونه، المالك لا يرى زر الروشتة، رفض الميكروفون، متصفح بلا دعم، قطع الشبكة قبل «تجهيز PDF». iPhone وar-SA: Not run.
 
-## Known
-- The build warns about a JS chunk over 500 kB (present in the baseline).
-- After upgrading without seed, today's numbers may be empty until the owner runs Reset.
-- Carried over: no UI for a service invoice without an appointment.
+## نص مقترح (يعتمده الـ PM)
+- STATE: «STAGE-05 Phase B مسلمة للمراجعة، الفحوصات الآلية ناجحة، تجربة المالكة على الكمبيوتر ناجحة، والموبايل لم يُفحص للتخطيط الجديد. لم تُنشر.»
+- ROADMAP: «التالي: فحص Phase B، ثم فحص الموبايل، ثم الترقية.»

@@ -141,6 +141,22 @@
     "reference": "Booking number",
     "again": "Book another visit"
   },
+  "voice": {
+    "lang": "Voice language",
+    "mic": "Dictate",
+    "stop": "Stop",
+    "listening": "Listening…",
+    "notice": "Audio may be processed off this device. No recordings are stored.",
+    "review": "Review drug names and doses.",
+    "unnamed": "Name the drug in row {{rows}} or remove the row to finish the visit.",
+    "unsupported": "This browser does not support voice input. Please type.",
+    "denied": "Microphone permission was denied. Allow it in settings or type.",
+    "no-speech": "No speech heard. Try again.",
+    "network": "Lost connection to the voice service. Type or try later.",
+    "no-mic": "No microphone available.",
+    "language": "This language is not supported by the browser.",
+    "failed": "Voice input failed. Please type."
+  },
   "visit": {
     "open": "Visit",
     "complaint": "Complaint",
@@ -155,7 +171,7 @@
     "addDrug": "Add medicine",
     "remove": "Remove",
     "draft": "Save draft",
-    "finish": "Finish visit",
+    "finish": "Finish visit and approve prescription",
     "saved": "Saved",
     "needed": "Write a complaint or diagnosis to finish.",
     "history": "Past visits",
@@ -165,7 +181,6 @@
     "readonly": "Read only",
     "complaints": "Fever|Cough|Abdominal pain|Headache",
     "treatments": "Rest|Plenty of fluids|Follow up in a week",
-    "print": "Print prescription",
     "leave": "You have unsaved changes and they will be lost. Leave?"
   },
   "bill": {
@@ -174,7 +189,6 @@
     "empty": "No invoices yet.",
     "make": "Create invoice",
     "fee": "The consultation fee is added automatically. Set the quantity of extra services.",
-    "print": "Print invoice",
     "notTax": "Not a tax invoice",
     "simulated": "Simulated payment",
     "unpaid": "Unpaid",
@@ -189,7 +203,9 @@
     "taxMinor": "Tax",
     "totalMinor": "Total",
     "paidMinor": "Paid",
-    "balanceMinor": "Balance"
+    "balanceMinor": "Balance",
+    "notes": "Notes",
+    "noMedical": "No medical information."
   },
   "print": {
     "demo": "Demo version"
@@ -239,5 +255,20 @@
     "changeA": "Contact the center and give your reference number.",
     "demoQ": "Is this a real booking?",
     "demoA": "No. This is a demo, so do not enter real details."
+  },
+  "doc": {
+    "rx": "Prescription",
+    "preview": "Preview",
+    "print": "Print",
+    "prepare": "Prepare PDF",
+    "share": "Share PDF",
+    "download": "Download PDF",
+    "whatsapp": "Open WhatsApp",
+    "working": "Preparing the file…",
+    "ready": "The file is ready.",
+    "failed": "Could not load the PDF tool or create the file. Your data is saved. Check the connection and retry, or reload the page.",
+    "shareFailed": "Sharing failed. Download the file and attach it.",
+    "attach": "Sharing is not supported. The file was downloaded; attach it yourself.",
+    "waText": "Hello from {{clinic}}."
   }
 }

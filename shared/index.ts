@@ -15,6 +15,7 @@ export const PERMISSIONS = {
   'appointments:status': ['owner', 'doctor', 'receptionist'],
   'visits:read': ['doctor'],
   'visits:write': ['doctor'],
+  'prescriptions:read': ['doctor', 'receptionist'],
   'billing:read': ['owner', 'receptionist'],
   'billing:write': ['owner', 'receptionist'],
   'admin:reset': ['owner'],

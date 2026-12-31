@@ -1,5 +1,31 @@
 # نشر Daly Track Clinic (الديمو)
 
+## ترقية نسخة منشورة إلى STAGE-05 (دون seed)
+النشر هنا عبر GitHub المربوط بـ Cloudflare: الرفع على `main` ينشر. **لا ترفعي قبل الخطوات 1–3.** لا تشغّلي `seed.sql` ولا `db:setup --remote`.
+
+1. في فولدر المشروع الجديد: `npm ci` ثم `npm run typecheck` و`npm run lint` و`npm test` و`npm run build` و`node scripts/check-upgrade.mjs`.
+2. سجّلي نقطة الرجوع واحتفظي بالناتج:
+```
+npx wrangler d1 time-travel info DB
+npx wrangler deployments list
+```
+3. طبّقي الجداول الجديدة **قبل** الرفع (قد يطبَّق `0004` و`0005` معًا). النسخة المنشورة تعمل معها:
+```
+npx wrangler d1 migrations list DB --remote
+npx wrangler d1 migrations apply DB --remote
+```
+4. ارفعي على `main`، وانتظري نجاح البناء في Cloudflare. راجعي أن أمر النشر هناك لا يشغّل seed.
+5. تحققي: دخول، كشف، روشتة، فاتورة بملاحظة، دفع.
+
+### الرجوع عند خلل
+- الكود: `npx wrangler rollback <رقم النسخة المسجل في الخطوة 2>`، ثم اعملي revert على GitHub حتى لا يعيد الرفع التالي نشر المشكلة.
+- قاعدة البيانات: لا ترجعيها لمجرد خلل في الكود. `0004` و`0005` إضافتان. عند تلف بيانات فقط (ويضيع كل ما أُدخل بعد النقطة):
+```
+npx wrangler d1 time-travel restore DB --bookmark=<bookmark>
+```
+
+---
+
 الدليل لصاحبة المشروع، ولا يحتاج خبرة برمجة. الوقت التقريبي: 30 دقيقة.
 نفّذي الأوامر **واحدًا واحدًا**. لو ظهر خطأ، توقفي وانسخي الرسالة كما هي للمطوّر.
 

@@ -301,3 +301,44 @@ describe('seeded history', () => {
       (SELECT COALESCE(SUM(amount_minor),0) FROM payments p WHERE p.invoice_id = i.id)`)).toBe(0);
   });
 });
+
+describe('documents', () => {
+  it('gives reception and owner nothing medical beyond the approved drug list', async () => {
+    const id = await arrived();
+    const doctor = await as('doctor', 'st-d2');
+    const desk = await as('receptionist');
+    const owner = await as('owner');
+    await run("UPDATE patients SET allergies = 'ZZALG' WHERE id = 'pt-001'");
+    const secret = content(0, { complaint: 'ZZC', diagnosis: 'ZZD', notes: 'ZZN', treatment: 'ZZT', fields: { weight: 77 } });
+    const draft = await json(await call('POST', `/api/appointments/${id}/visit`, doctor, secret));
+    const rx = `/api/appointments/${id}/prescription`;
+    expect((await call('GET', rx, desk)).status).toBe(404);
+    expect((await call('POST', `/api/appointments/${id}/visit/complete`, doctor,
+      { ...secret, version: draft.visit.version })).status).toBe(200);
+
+    const shown = await json(await call('GET', rx, desk));
+    expect(Object.keys(shown).sort()).toEqual(
+      ['clinic', 'date', 'doctor', 'medicines', 'patientName', 'phone', 'whatsappAllowed']);
+    expect(Object.keys(shown.medicines[0]).sort()).toEqual(['dose', 'duration', 'frequency', 'name']);
+    expect((await call('GET', rx, owner)).status).toBe(403);
+    expect((await call('GET', `/api/appointments/${id}/visit`, desk)).status).toBe(403);
+    expect((await call('POST', `/api/appointments/${id}/visit`, desk, secret)).status).toBe(403);
+    expect((await call('POST', `/api/appointments/${id}/visit/complete`, desk, secret)).status).toBe(403);
+
+    const bill = await call('POST', '/api/invoices', desk,
+      { clinicId: 'cl-ped', appointmentId: id, services: [], notes: 'ملاحظة' }, key());
+    const invoice = (await json(bill)).invoice;
+    expect(invoice.notes).toBe('ملاحظة');
+    const paths = [`/api/appointments?date=${TODAY}`, '/api/patients', '/api/patients/pt-001',
+      '/api/patients/pt-001/appointments', '/api/invoices', `/api/invoices/${invoice.id}`, rx];
+    for (const cookie of [desk, owner]) {
+      for (const path of paths) {
+        const text = await (await call('GET', path, cookie)).text();
+        expect(text, path).not.toMatch(/ZZ(C|D|N|T|ALG)|"fields"|"weight"/);
+      }
+    }
+    expect(JSON.stringify(invoice)).not.toContain('دواء تجريبي');
+    const list = await (await call('GET', `/api/appointments?date=${TODAY}`, owner)).text();
+    expect(list).not.toContain('hasPrescription');
+  });
+});

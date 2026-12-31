@@ -1,6 +1,6 @@
 import type { Context } from 'hono';
 import {
-  appointmentSchema, availabilityQuery, dayQuery, rescheduleSchema, statusSchema,
+  appointmentSchema, availabilityQuery, can, dayQuery, rescheduleSchema, statusSchema,
 } from '../../shared';
 import type { AppEnv } from '../env';
 import { notFound } from '../errors';
@@ -46,15 +46,21 @@ export const appointmentRoutes: Route[] = [
         `SELECT a.id, a.clinic_id AS clinicId, a.doctor_id AS doctorId, a.patient_id AS patientId,
            p.full_name AS patientName, p.phone_e164 AS phone, p.is_generated AS isGenerated, a.date,
            a.start_min AS startMin, a.duration_min AS durationMin, a.status, a.source,
-           a.reference_code AS reference, a.version
+           a.reference_code AS reference, a.version,
+           EXISTS (SELECT 1 FROM visits v WHERE v.center_id = a.center_id AND v.appointment_id = a.id
+             AND v.state = 'completed' AND v.prescription_json <> '[]') AS hasPrescription
          FROM appointments a JOIN patients p ON p.center_id = a.center_id AND p.id = a.patient_id
          WHERE a.center_id = ?1 AND a.date = ?2 AND (?3 IS NULL OR a.clinic_id = ?3)
            AND (?4 IS NULL OR a.doctor_id = ?4)
          ORDER BY a.start_min, a.id LIMIT 200`,
       ).bind(c.get('session').centerId, q.date, q.clinicId ?? null, doctorScope(c))
-        .all<{ isGenerated: number }>();
+        .all<{ isGenerated: number; hasPrescription: number }>();
+      const role = c.get('session').role;
+      const rx = !!role && can(role, 'prescriptions:read');
       return c.json({
-        appointments: results.map(({ isGenerated, ...a }) => ({ ...a, whatsappAllowed: !isGenerated })),
+        appointments: results.map(({ isGenerated, hasPrescription, ...a }) => ({
+          ...a, whatsappAllowed: !isGenerated, ...(rx && { hasPrescription: !!hasPrescription }),
+        })),
       });
     },
   },

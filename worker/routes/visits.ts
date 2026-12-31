@@ -2,9 +2,9 @@ import type { Context } from 'hono';
 import { pageQuery, visitSchema } from '../../shared';
 import type { AppEnv } from '../env';
 import * as visits from '../services/visits';
-import { body, query, type Route } from './common';
+import { body, doctorScope, query, type Route } from './common';
 
-// Every route here is doctor only (see PERMISSIONS), so staffId is set.
+// Every visit route is doctor only (see PERMISSIONS), so staffId is set. The prescription one also serves reception.
 const who = (c: Context<AppEnv>) => {
   const s = c.get('session');
   return { centerId: s.centerId, doctorId: s.staffId ?? '' };
@@ -18,6 +18,11 @@ const save = (finish: boolean) => async (c: Context<AppEnv>) => {
 };
 
 export const visitRoutes: Route[] = [
+  {
+    method: 'GET', path: '/api/appointments/:id/prescription', policy: 'prescriptions:read',
+    handle: async (c) =>
+      c.json(await visits.prescription(c.env.DB, c.get('session').centerId, param(c), doctorScope(c))),
+  },
   {
     method: 'GET', path: '/api/appointments/:id/visit', policy: 'visits:read',
     handle: async (c) => c.json(await visits.openVisit(c.env.DB, who(c).centerId, param(c), who(c).doctorId)),

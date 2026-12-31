@@ -38,6 +38,7 @@ export const invoiceSchema = z.object({
   patientId: id.optional(),
   services: z.array(z.object({ serviceId: id, qty: z.number().int().min(1).max(20) })).max(20)
     .refine((list) => new Set(list.map((s) => s.serviceId)).size === list.length, 'duplicate'),
+  notes: z.string().trim().max(500).optional(),
 })
   .refine((v) => !v.appointmentId !== !v.patientId, { path: ['appointmentId'], message: 'one_of' })
   .refine((v) => v.appointmentId || v.services.length > 0, { path: ['services'], message: 'empty' });

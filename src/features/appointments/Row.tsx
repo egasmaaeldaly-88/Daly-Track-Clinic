@@ -6,6 +6,7 @@ import { TRANSITIONS, type Doctor, type Role, type Status } from '../../../share
 import { api, type Appointment } from '../../api';
 import { Button, Problem } from '../../components/ui';
 import { BillModal } from '../billing/Billing';
+import { PrescriptionModal } from '../../components/Documents';
 import { localName } from '../../i18n';
 import { time, today, waLink } from '../../lib/format';
 
@@ -25,6 +26,7 @@ export function Row({ a, role, doctors, onMove, clinicName }: Props) {
   const client = useQueryClient();
   const [asking, setAsking] = useState(false);
   const [billing, setBilling] = useState(false);
+  const [rx, setRx] = useState(false);
   const save = useMutation({
     mutationFn: (status: Status) => api.setStatus(a.id, status, a.version),
     onSettled: () => {
@@ -57,6 +59,8 @@ export function Row({ a, role, doctors, onMove, clinicName }: Props) {
         {role !== 'doctor' && a.status === 'completed' && (
           <Button onClick={() => setBilling(true)}>{t('bill.open')}</Button>
         )}
+        {a.hasPrescription && <Button variant="quiet" onClick={() => setRx(true)}>{t('doc.rx')}</Button>}
+        {rx && <PrescriptionModal appointmentId={a.id} onClose={() => setRx(false)} />}
         {billing && <BillModal clinicId={a.clinicId} appointmentId={a.id} onClose={() => setBilling(false)} />}
         {next && (
           <Button className="min-w-32" disabled={save.isPending} onClick={() => save.mutate(next[0])}>{t(next[1])}</Button>

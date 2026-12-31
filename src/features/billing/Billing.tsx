@@ -4,7 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { PAYMENT_METHODS, type PaymentMethod } from '../../../shared';
 import { billingApi, type Invoice } from '../../api';
-import { PrintSheet } from '../../components/PrintSheet';
+import { DocumentModal } from '../../components/Documents';
+import { Mic, useVoiceLang, VoiceLang, VoiceNotice } from '../../components/Voice';
+import { appendText, stopSpeech } from '../../lib/speech';
 import { Button, Card, Empty, ErrorState, Field, fieldClass, Loading, Modal, Problem } from '../../components/ui';
 import { localName } from '../../i18n';
 
@@ -103,6 +105,7 @@ function Pay({ invoice }: { invoice: Invoice }) {
 export function InvoicePage() {
   const { t } = useTranslation();
   const { id = '' } = useParams();
+  const [preview, setPreview] = useState(false);
   const query = useQuery({ queryKey: ['invoice', id], queryFn: () => billingApi.get(id) });
   const invoice = query.data?.invoice;
   if (!invoice) return query.isError ? <ErrorState onRetry={() => void query.refetch()} /> : <Loading />;
@@ -114,12 +117,17 @@ export function InvoicePage() {
       <p className="text-sm text-muted">{t('bill.notTax')} · {t('bill.simulated')}</p>
       <Sums invoice={invoice} />
       {invoice.balanceMinor > 0 && <Pay key={invoice.paidMinor} invoice={invoice} />}
-      <Button variant="quiet" onClick={() => window.print()}>{t('bill.print')}</Button>
-      <PrintSheet title={clinic} badge={t('print.demo')}>
-        {head}
-        <p className="mb-3 font-bold">{t('bill.notTax')}</p>
-        <Sums invoice={invoice} />
-      </PrintSheet>
+      {invoice.notes && <p className="whitespace-pre-wrap">{invoice.notes}</p>}
+      <Button variant="quiet" onClick={() => setPreview(true)}>{t('doc.preview')}</Button>
+      {preview && (
+        <DocumentModal title={clinic} clinic={clinic} fileName={`invoice-${invoice.number}.pdf`} phone={invoice.phone}
+          whatsappAllowed={invoice.whatsappAllowed} onClose={() => setPreview(false)}
+          blocks={[
+            <div key="head">{head}<p className="mb-3 font-bold">{t('bill.notTax')} · {t('bill.simulated')}</p></div>,
+            <Sums key="sums" invoice={invoice} />,
+            ...(invoice.notes ? [<p key="notes" className="whitespace-pre-wrap break-words pt-3">{invoice.notes}</p>] : []),
+          ]} />
+      )}
     </Card>
   );
 }
@@ -133,10 +141,12 @@ export function BillModal({ clinicId, appointmentId, onClose }: { clinicId: stri
     queryKey: ['invoices', 'of', appointmentId], queryFn: () => billingApi.list({ appointmentId }), gcTime: 0,
   });
   const services = useQuery({ queryKey: ['services', clinicId], queryFn: () => billingApi.services(clinicId) });
+  const [notes, setNotes] = useState('');
+  const [lang, setLang] = useVoiceLang();
   const [key] = useState(() => crypto.randomUUID());
   const create = useMutation({
     mutationFn: () => billingApi.create({
-      clinicId, appointmentId,
+      clinicId, appointmentId, notes,
       services: Object.entries(qty).filter(([, n]) => n > 0).map(([serviceId, n]) => ({ serviceId, qty: n })),
     }, key),
     onSuccess: () => client.invalidateQueries({ queryKey: ['invoices'] }),
@@ -157,8 +167,17 @@ export function BillModal({ clinicId, appointmentId, onClose }: { clinicId: stri
                 onChange={(e) => setQty({ ...qty, [s.id]: Math.min(20, Math.max(0, Math.trunc(Number(e.target.value)))) })} />
             </Field>
           ))}
+          <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor="bill-notes" className="font-bold">{t('bill.notes')}</label>
+            <Mic lang={lang} label={t('bill.notes')} onText={(text) => setNotes((v) => appendText(v, text, 500))} />
+            <VoiceLang value={lang} onChange={setLang} />
+            <VoiceNotice />
+          </div>
+          <textarea id="bill-notes" className="min-h-20 w-full rounded-3xl border border-slate-line p-4" maxLength={500}
+            value={notes} onChange={(e) => setNotes(e.target.value)} />
+          <p className="text-sm text-muted">{t('bill.noMedical')}</p>
           <Problem error={create.error} />
-          <Button disabled={create.isPending} onClick={() => create.mutate()}>{t('bill.make')}</Button>
+          <Button disabled={create.isPending} onClick={() => { stopSpeech(); create.mutate(); }}>{t('bill.make')}</Button>
         </div>
       )}
     </Modal>

@@ -1,4 +1,4 @@
-// Upgrade check on an in-memory SQLite: stage 2 database with data, then migrations 0003 and 0004.
+// Upgrade check on an in-memory SQLite: stage 2 database with data, then migrations 0003, 0004 and 0005.
 // Run: node scripts/check-upgrade.mjs   (Node 22.22+, no packages needed)
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -33,7 +33,11 @@ assert.equal(all(db, 'PRAGMA foreign_key_check').length, 0);
 db.exec(script('migrations/0004_settings.sql'));
 assert.deepEqual(snapshot(db), before, 'migration 0004 changed existing rows');
 
-const fresh = open(...base, 'migrations/0003_clinic.sql', 'migrations/0004_settings.sql', 'seed/seed.sql');
+db.exec(script('migrations/0005_invoice_notes.sql'));
+assert.deepEqual(snapshot(db), before, 'migration 0005 changed existing rows');
+
+const fresh = open(...base, 'migrations/0003_clinic.sql', 'migrations/0004_settings.sql',
+  'migrations/0005_invoice_notes.sql', 'seed/seed.sql');
 assert.deepEqual(catalogue(db), catalogue(fresh), 'upgraded and fresh catalogues differ');
 
 // Main path: seed over the upgraded database, twice (that is also what Reset does).
@@ -41,4 +45,11 @@ db.exec(script('seed/seed.sql'));
 db.exec(script('seed/seed.sql'));
 assert.equal(all(db, 'PRAGMA foreign_key_check').length, 0);
 assert.equal(all(db, "SELECT 1 FROM patients WHERE id = 'pt-live'").length, 0);
+// Rollback: the v1.0 insert names no notes column and must keep working.
+db.exec(`INSERT INTO invoices (id, center_id, clinic_id, patient_id, appointment_id, visit_id, number, currency,
+    subtotal_minor, tax_rate, tax_minor, total_minor, idempotency_key, request_hash, created_on)
+  SELECT 'inv-old', center_id, clinic_id, patient_id, NULL, NULL, number + 1000, currency,
+    subtotal_minor, tax_rate, tax_minor, total_minor, 'rollback-check-key-0001', request_hash, created_on
+  FROM invoices LIMIT 1`);
+assert.equal(all(db, "SELECT notes FROM invoices WHERE id = 'inv-old'")[0].notes, '');
 console.log('upgrade check: OK');

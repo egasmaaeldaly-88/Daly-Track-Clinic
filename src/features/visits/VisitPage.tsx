@@ -3,11 +3,13 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useBlocker, useParams } from 'react-router';
 import type { PrescriptionItem } from '../../../shared';
-import { api, RequestError, visitApi, type VisitDoc, type VisitScreen } from '../../api';
+import { RequestError, visitApi, type VisitDoc, type VisitScreen } from '../../api';
 import { Button, Card, chip, ErrorState, Field, fieldClass, Loading, Problem } from '../../components/ui';
-import { PrintSheet } from '../../components/PrintSheet';
-import { localName } from '../../i18n';
+import { PrescriptionModal } from '../../components/Documents';
 import { unsaved } from '../../lib/unsaved';
+import { Mic, useVoiceLang, VoiceLang, VoiceNotice } from '../../components/Voice';
+import { unnamedRows } from '../../lib/rx';
+import { appendText, stopSpeech } from '../../lib/speech';
 
 const TEXTS = ['complaint', 'diagnosis', 'treatment', 'notes'] as const;
 const DRUG = ['name', 'dose', 'frequency', 'duration'] as const;
@@ -42,8 +44,6 @@ function Exam({ id, data }: { id: string; data: VisitScreen }) {
     queryFn: () => visitApi.history(data.appointment.patientId),
   });
   const [saved, setSaved] = useState(data.visit);
-  const clinics = useQuery({ queryKey: ['clinics'], queryFn: api.clinics });
-  const clinic = clinics.data?.clinics.find((c) => c.id === data.appointment.clinicId);
   const blocker = useBlocker(({ currentLocation, nextLocation }) =>
     unsaved.dirty && currentLocation.pathname !== nextLocation.pathname);
   useEffect(() => {
@@ -55,6 +55,16 @@ function Exam({ id, data }: { id: string; data: VisitScreen }) {
     unsaved.dirty = dirty;
     return () => { unsaved.dirty = false; };
   }, [dirty]);
+  const [lang, setLang] = useVoiceLang();
+  const [dictatedRx, setDictatedRx] = useState(false);
+  const [showRx, setShowRx] = useState(false);
+  const unnamed = unnamedRows(form.prescription);
+  // Dictated text is applied to the latest form, never to the one captured when the microphone started.
+  const dictate = (update: (f: typeof form) => typeof form) => {
+    unsaved.dirty = true;
+    setForm(update);
+    setDirty(true);
+  };
   const change = (part: Partial<typeof form>) => {
     unsaved.dirty = true;
     setForm((f) => ({ ...f, ...part }));
@@ -100,6 +110,7 @@ function Exam({ id, data }: { id: string; data: VisitScreen }) {
       <Card className="space-y-4">
         <h2 className="text-lg font-bold"><bdi>{data.appointment.patientName}</bdi></h2>
         {done && <p className="text-muted">{t('visit.readonly')}</p>}
+        {!done && <p className="flex flex-wrap items-center gap-2"><VoiceLang value={lang} onChange={setLang} /><VoiceNotice /></p>}
         <fieldset disabled={done || save.isPending} className="min-w-0 space-y-4">
           <div className="grid gap-3 sm:grid-cols-3">
             {data.template.fields.map((f) => (
@@ -111,11 +122,17 @@ function Exam({ id, data }: { id: string; data: VisitScreen }) {
           </div>
           {TEXTS.map((key) => (
             <div key={key} className="space-y-2">
-              <Field label={t(`visit.${key}`)}>
-                <textarea className="min-h-20 w-full rounded-3xl border border-slate-line p-4" value={form[key]}
-                  maxLength={key === 'complaint' || key === 'diagnosis' ? 1000 : 2000}
-                  onChange={(e) => change({ [key]: e.target.value })} />
-              </Field>
+              <div className="flex flex-wrap items-center gap-2">
+                <label htmlFor={`v-${key}`} className="font-bold">{t(`visit.${key}`)}</label>
+                {!done && (
+                  <Mic lang={lang} label={t(`visit.${key}`)} onText={(text) => dictate((f) => ({
+                    ...f, [key]: appendText(f[key], text, key === 'complaint' || key === 'diagnosis' ? 1000 : 2000),
+                  }))} />
+                )}
+              </div>
+              <textarea id={`v-${key}`} className="min-h-20 w-full rounded-3xl border border-slate-line p-4" value={form[key]}
+                maxLength={key === 'complaint' || key === 'diagnosis' ? 1000 : 2000}
+                onChange={(e) => change({ [key]: e.target.value })} />
               {(key === 'complaint' || key === 'treatment') && !done && (
                 <div className="flex flex-wrap gap-2">
                   {t(`visit.${key}s`).split('|').map((word) => (
@@ -130,14 +147,30 @@ function Exam({ id, data }: { id: string; data: VisitScreen }) {
           {form.prescription.map((drug, i) => (
             <div key={i} className="grid gap-2 sm:grid-cols-2">
               {DRUG.map((part) => (
-                <input key={part} className={fieldClass} maxLength={part === 'name' ? 120 : 80}
-                  aria-label={t(`visit.${part}`)} placeholder={t(`visit.${part}`)} value={drug[part]}
-                  onChange={(e) => change({
-                    prescription: form.prescription.map((d, n) => (n === i ? { ...d, [part]: e.target.value } : d)),
-                  })} />
+                <div key={part}>
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <label htmlFor={`d-${i}-${part}`}>{t(`visit.${part}`)}</label>
+                    {!done && (
+                      <Mic lang={lang} label={`${t(`visit.${part}`)} ${i + 1}`} onText={(text) => {
+                        setDictatedRx(true);
+                        dictate((f) => ({
+                          ...f,
+                          prescription: f.prescription.map((d, n) => (n === i
+                            ? { ...d, [part]: appendText(d[part], text, part === 'name' ? 120 : 80) } : d)),
+                        }));
+                      }} />
+                    )}
+                  </div>
+                  <input id={`d-${i}-${part}`} className={fieldClass} maxLength={part === 'name' ? 120 : 80}
+                    aria-invalid={part === 'name' && unnamed.includes(i + 1)} value={drug[part]}
+                    onChange={(e) => change({
+                      prescription: form.prescription.map((d, n) => (n === i ? { ...d, [part]: e.target.value } : d)),
+                    })} />
+                </div>
               ))}
+              {!done && <p className="sm:col-span-2"><VoiceNotice /></p>}
               <Button variant="quiet"
-                onClick={() => change({ prescription: form.prescription.filter((_, n) => n !== i) })}>
+                onClick={() => { stopSpeech(); change({ prescription: form.prescription.filter((_, n) => n !== i) }); }}>
                 {t('visit.remove')}
               </Button>
             </div>
@@ -147,25 +180,10 @@ function Exam({ id, data }: { id: string; data: VisitScreen }) {
             {t('visit.addDrug')}
           </Button>
         </fieldset>
-        {done && saved?.state === 'completed' && clinic && saved.prescription.length > 0 && (
+        {done && saved?.state === 'completed' && saved.prescription.length > 0 && (
           <>
-            <Button onClick={() => window.print()}>{t('visit.print')}</Button>
-            <PrintSheet title={localName(clinic)} badge={t('print.demo')}>
-              <p className="my-4 flex flex-wrap justify-between gap-2">
-                <strong><bdi>{data.appointment.patientName}</bdi></strong>
-                <span>{ar ? saved.doctorNameAr : saved.doctorNameEn}</span>
-                <bdi dir="ltr">{saved.date}</bdi>
-              </p>
-              <h2 className="font-bold">{t('visit.rx')}</h2>
-              <ol className="list-decimal ps-6">
-                {saved.prescription.map((d, i) => (
-                  <li key={i} className="break-inside-avoid py-2">
-                    <strong><bdi>{d.name}</bdi></strong>
-                    <p>{DRUG.slice(1).filter((k) => d[k]).map((k) => `${t(`visit.${k}`)}: ${d[k]}`).join(' · ')}</p>
-                  </li>
-                ))}
-              </ol>
-            </PrintSheet>
+            <Button onClick={() => setShowRx(true)}>{t('doc.rx')}</Button>
+            {showRx && <PrescriptionModal appointmentId={id} onClose={() => setShowRx(false)} />}
           </>
         )}
         <Problem error={save.error} />
@@ -179,16 +197,18 @@ function Exam({ id, data }: { id: string; data: VisitScreen }) {
               </Button>
             )}
             <Button variant="quiet" onClick={() => {
-              setForm(toForm(other)); setSaved(other); unsaved.dirty = false; setVersion(other.version); setDone(other.state === 'completed');
+              stopSpeech(); setDictatedRx(false); setForm(toForm(other)); setSaved(other); unsaved.dirty = false; setVersion(other.version); setDone(other.state === 'completed');
               setDirty(false); setOther(null); save.reset();
             }}>{t('visit.useSaved')}</Button>
           </div>
         )}
         {!done && (
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="quiet" disabled={save.isPending} onClick={() => save.mutate(false)}>{t('visit.draft')}</Button>
-            <Button disabled={save.isPending || !(form.complaint.trim() || form.diagnosis.trim())}
-              onClick={() => save.mutate(true)}>{t('visit.finish')}</Button>
+            <Button variant="quiet" disabled={save.isPending} onClick={() => { stopSpeech(); save.mutate(false); }}>{t('visit.draft')}</Button>
+            <Button disabled={save.isPending || unnamed.length > 0 || !(form.complaint.trim() || form.diagnosis.trim())}
+              onClick={() => { stopSpeech(); save.mutate(true); }}>{t('visit.finish')}</Button>
+            {unnamed.length > 0 && <p role="alert" className="w-full">{t('voice.unnamed', { rows: unnamed.join(', ') })}</p>}
+            {dictatedRx && <p role="alert" className="w-full font-bold">{t('voice.review')}</p>}
             {save.isSuccess && !dirty && <span role="status">{t('visit.saved')}</span>}
             {!(form.complaint.trim() || form.diagnosis.trim()) && <span className="text-sm text-muted">{t('visit.needed')}</span>}
           </div>

@@ -3,7 +3,7 @@ import type { ApiErrorBody, Clinic, ClinicSettings, Doctor, ErrorCode, Me, Named
 export interface Appointment {
   id: string; clinicId: string; doctorId: string; patientId: string; patientName: string; phone: string;
   whatsappAllowed: boolean; date: string; startMin: number; durationMin: number; status: Status;
-  source: 'staff' | 'online'; reference: string; version: number;
+  source: 'staff' | 'online'; reference: string; version: number; hasPrescription?: boolean;
 }
 export interface Patient {
   id: string; fileNo: number; fullName: string; phone: string; sex: 'female' | 'male' | null;
@@ -76,6 +76,11 @@ export interface VisitScreen {
   visit: VisitDoc | null; template: Template; canWrite: boolean;
 }
 export const visitApi = {
+  prescription: (appointmentId: string) => request<{
+    patientName: string; phone: string; whatsappAllowed: boolean; date: string;
+    doctor: { name_ar: string; name_en: string }; clinic: { name_ar: string; name_en: string };
+    medicines: { name: string; dose: string; frequency: string; duration: string }[];
+  }>(`/appointments/${id(appointmentId)}/prescription`),
   open: (appointmentId: string) => request<VisitScreen>(`/appointments/${id(appointmentId)}/visit`),
   save: (appointmentId: string, input: VisitInput, finish: boolean) =>
     request<{ visit: VisitDoc }>(`/appointments/${id(appointmentId)}/visit${finish ? '/complete' : ''}`, input),
@@ -98,6 +103,7 @@ export interface Invoice {
   status: 'unpaid' | 'partial' | 'paid';
   lines: { lineNo: number; name_ar: string; name_en: string; qty: number; totalMinor: number }[];
   payments: { id: string; amountMinor: number; method: PaymentMethod; createdAt: string }[];
+  notes: string; phone: string; whatsappAllowed: boolean;
 }
 export const billingApi = {
   services: (clinicId: string) =>

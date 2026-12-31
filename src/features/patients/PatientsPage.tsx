@@ -4,27 +4,34 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import type { Role } from '../../../shared';
 import { api, type Patient } from '../../api';
-import { Button, Card, Empty, ErrorState, Field, fieldClass, Loading, Modal, Problem } from '../../components/ui';
+import { Button, Card, Empty, ErrorState, fieldClass, Loading, Modal, Problem } from '../../components/ui';
 import { birthDay, waLink } from '../../lib/format';
 import { PatientHistory } from './PatientHistory';
 import { PatientForm } from './PatientForm';
+import { Mic, useVoiceLang, VoiceLang, VoiceNotice } from '../../components/Voice';
+import { appendText, stopSpeech } from '../../lib/speech';
 
 function Allergies({ patient }: { patient: Patient }) {
   const { t } = useTranslation();
   const client = useQueryClient();
   const [value, setValue] = useState(patient.allergies ?? '');
+  const [lang, setLang] = useVoiceLang();
   const save = useMutation({
     mutationFn: () => api.saveAllergies(patient.id, value),
     onSuccess: (data) => client.setQueryData(['patient', patient.id], data),
   });
   return (
     <div className="space-y-2">
-      <Field label={t('patient.allergies')}>
-        <textarea className="min-h-24 w-full rounded-3xl border border-slate-line p-4" maxLength={500}
-          placeholder={t('patient.none')} value={value} onChange={(e) => setValue(e.target.value)} />
-      </Field>
+      <div className="flex flex-wrap items-center gap-2">
+        <label htmlFor="allergies" className="font-bold">{t('patient.allergies')}</label>
+        <Mic lang={lang} label={t('patient.allergies')} onText={(text) => setValue((v) => appendText(v, text, 500))} />
+        <VoiceLang value={lang} onChange={setLang} />
+        <VoiceNotice />
+      </div>
+      <textarea id="allergies" className="min-h-24 w-full rounded-3xl border border-slate-line p-4" maxLength={500}
+        placeholder={t('patient.none')} value={value} onChange={(e) => setValue(e.target.value)} />
       <Problem error={save.error} />
-      <Button disabled={save.isPending || value === (patient.allergies ?? '')} onClick={() => save.mutate()}>
+      <Button disabled={save.isPending || value === (patient.allergies ?? '')} onClick={() => { stopSpeech(); save.mutate(); }}>
         {t('action.save')}
       </Button>
     </div>

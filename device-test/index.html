@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.webmanifest">
+<title>اختبار الموبايل</title>
+<style>
+body{font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif;margin:0;padding:16px;background:#fff;color:#122;line-height:1.6}
+h1{font-size:1.3rem}h2{font-size:1.1rem;margin-top:28px}
+button,select,input{font:inherit;min-height:44px;padding:4px 12px;max-width:100%}
+textarea{font:inherit;width:100%;box-sizing:border-box;min-height:70px}
+button[aria-pressed=true]{background:#b00020;color:#fff}
+small{display:block;color:#555}
+#frame{overflow:hidden;border:1px solid #ccc}
+#pages{width:794px;transform-origin:top right}
+.a4{width:794px;height:1123px;box-sizing:border-box;padding:48px;background:#fff;color:#000;overflow:hidden;border-bottom:1px solid #999}
+.a4 table{width:100%;border-collapse:collapse}.a4 td,.a4 th{border:1px solid #777;padding:8px;text-align:start}
+pre{white-space:pre-wrap;direction:ltr;text-align:left;background:#f2f4f4;padding:8px}
+</style>
+</head>
+<body>
+<h1>صفحة اختبار الموبايل</h1>
+<p><strong>بيانات وهمية فقط. لا تكتب أو تملِ بيانات مرضى.</strong></p>
+
+<h2>الإدخال الصوتي</h2>
+<label>اللغة <select id="lang"><option value="ar-EG">عربي (مصر)</option><option value="ar-SA">عربي (السعودية)</option><option value="en-US">English</option></select></label>
+<div id="fields"></div>
+
+<h2>PDF والمشاركة</h2>
+<select id="kind"><option value="rx">روشتة</option><option value="inv">فاتورة</option></select>
+<select id="rows"><option value="4">صفحة واحدة</option><option value="40">عدة صفحات</option></select>
+<p><button id="make">تجهيز PDF</button> <button id="share" disabled>مشاركة PDF</button> <button id="save" disabled>تنزيل</button></p>
+<p><label>رقم واتساب للتجربة (اختياري، بكود الدولة) <input id="phone" type="tel" dir="ltr"></label> <button id="wa">فتح واتساب</button></p>
+<p id="status" role="status"></p>
+<div id="frame"><div id="pages"></div></div>
+
+<h2>سجل الاختبار</h2>
+<button id="copy">نسخ السجل</button>
+<pre id="log"></pre>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>

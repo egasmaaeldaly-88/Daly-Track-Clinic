@@ -44,8 +44,11 @@ body { @apply bg-ground text-ink; }
 @media (prefers-reduced-motion: reduce) { .nav-tab { transition: none; } }
 
 .print-sheet { display: none; }
+.doc-page { width: 794px; height: 1123px; overflow: hidden; }
 @media print {
-  @page { margin: 14mm; }
+  @page { size: A4; margin: 0; }
+  .print-sheet .doc-page { width: 210mm; height: 296.5mm; break-after: page; overflow: hidden; }
+  .print-sheet .doc-page:last-child { break-after: auto; }
   body:has(.print-sheet) { background: white; }
   body:has(.print-sheet) #root { display: none; }
   .print-sheet { display: block; color: black; print-color-adjust: exact; -webkit-print-color-adjust: exact; }

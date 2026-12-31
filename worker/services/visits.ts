@@ -1,3 +1,4 @@
+import type { PrescriptionItem } from '../../shared';
 import type { Template, TemplateField, VisitInput } from '../../shared';
 import { ApiError, notFound } from '../errors';
 
@@ -196,4 +197,27 @@ export async function saveVisit(
   const saved = await rowByAppointment(db, centerId, appointmentId);
   if (!results[0]?.meta.changes) return refused(saved);
   return out(saved!);
+}
+
+/** The approved prescription alone. No other column of the visit or the patient is selected. */
+export async function prescription(db: D1Database, centerId: string, appointmentId: string, doctorId: string | null) {
+  const row = await db.prepare(
+    `SELECT p.full_name AS patientName, p.phone_e164 AS phone, p.is_generated AS isGenerated, s.name_ar AS doctorAr,
+       s.name_en AS doctorEn, c.name_ar AS clinicAr, c.name_en AS clinicEn, a.date, v.prescription_json AS medicines
+     FROM visits v
+     JOIN appointments a ON a.center_id = v.center_id AND a.id = v.appointment_id
+     JOIN patients p ON p.center_id = a.center_id AND p.id = a.patient_id
+     JOIN clinics c ON c.center_id = a.center_id AND c.id = a.clinic_id
+     JOIN staff s ON s.center_id = v.center_id AND s.id = v.doctor_id
+     WHERE v.center_id = ?1 AND v.appointment_id = ?2 AND v.state = 'completed' AND v.prescription_json <> '[]'
+       AND (?3 IS NULL OR (${IN_CLINIC('a.clinic_id')} AND ${HAS_PATIENT('a.patient_id')}))`,
+  ).bind(centerId, appointmentId, doctorId).first<Record<string, string> & { isGenerated: number }>();
+  if (!row) throw notFound();
+  return {
+    patientName: row.patientName, phone: row.phone, whatsappAllowed: !row.isGenerated,
+    doctor: { name_ar: row.doctorAr, name_en: row.doctorEn }, clinic: { name_ar: row.clinicAr, name_en: row.clinicEn },
+    date: row.date,
+    medicines: (JSON.parse(row.medicines ?? '[]') as PrescriptionItem[])
+      .map(({ name, dose, frequency, duration }) => ({ name, dose, frequency, duration })),
+  };
 }
